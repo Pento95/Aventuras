@@ -151,6 +151,13 @@ navigation bar is underneath it and the view already ends at its top edge, so `-
 otherwise every surface padded by `--safe-bottom` keeps a bar-height strip of background above the
 keyboard. `app.html` refreshes the variables on `resize`, which the margin change fires.
 
+With Full-Screen Stories on (`uiSettings.immersiveStory`), `AppShell` calls
+`AndroidBridge.setImmersive(true)` while a story's panels are open: the system bars hide and come
+back with an edge swipe, and `getInsets()` stops reserving the gesture strips. The activity
+re-applies it when it regains focus, since the system may restore the bars in the background. Hiding
+the bars changes the safe area without resizing the WebView, so the insets listener dispatches
+`resize` itself whenever the safe area changes.
+
 Keyboard geometry has one owner per platform. On Android it is the margin above, nothing in the page
 listens to `visualViewport`, and the bottom drawer's own `repositionInputs` is switched off in
 `ui/drawer`: it measures the keyboard as the difference between `innerHeight` and the visual

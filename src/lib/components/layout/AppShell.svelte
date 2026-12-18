@@ -23,6 +23,7 @@
   import { swipe, swipeEdge, type SwipeEvent } from '#lib/utils/swipe.ts'
   import { releaseOrphanScrollLock, isBodyLockPresent } from '#lib/utils/scrollLock.ts'
   import { createLogger } from '#lib/log.ts'
+  import { applyImmersive } from '#lib/utils/platform.ts'
   import { isCinematicStory } from '#lib/services/cinematic/index.ts'
   import { Bug } from '@lucide/svelte'
   import {
@@ -47,6 +48,17 @@
     void currentStoryId
     void cinematicStory
     ui.cinematicClassicView = false
+  })
+
+  // The Vault and the Library can be reached with a story still open.
+  const immersive = $derived(
+    settings.uiSettings.immersiveStory &&
+      !!story.currentStory &&
+      ui.activePanel !== 'library' &&
+      ui.activePanel !== 'vault',
+  )
+  $effect(() => {
+    applyImmersive(immersive)
   })
 
   // Read off the shell rather than an overlay strip, which would take the taps of whatever lies under it.

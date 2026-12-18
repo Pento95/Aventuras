@@ -29,7 +29,7 @@
   import { isAndroid } from '#lib/utils/platform.ts'
   import { RefreshCw, Loader2, Languages, Plus, X, Trash2 } from '@lucide/svelte'
 
-  const showIncognitoKeyboard = isAndroid()
+  const isAndroidDevice = isAndroid()
 
   /**
    * What the swatch and the preview should show. An empty stored colour means "the
@@ -592,7 +592,21 @@
     />
   </div>
 
-  {#if showIncognitoKeyboard}
+  {#if isAndroidDevice}
+    <div class="flex items-center justify-between">
+      <div>
+        <Label>Full-Screen Stories</Label>
+        <p class="text-muted-foreground text-xs">
+          Hide the status and navigation bars while a story is open. Swipe from the top or bottom
+          edge to bring them back for a moment.
+        </p>
+      </div>
+      <Switch
+        checked={settings.uiSettings.immersiveStory}
+        onCheckedChange={(v) => settings.setImmersiveStory(v)}
+      />
+    </div>
+
     <!-- Incognito Keyboard Toggle -->
     <div class="flex items-center justify-between">
       <div>

@@ -16,6 +16,8 @@ interface AndroidBridge {
   stopGenerationService(): void
   /** Toggle IME_FLAG_NO_PERSONALIZED_LEARNING on the WebView's input connections. */
   setIncognitoKeyboard(enabled: boolean): void
+  /** Hide the system bars (they return with an edge swipe), or show them again. */
+  setImmersive(enabled: boolean): void
 }
 
 interface Window {

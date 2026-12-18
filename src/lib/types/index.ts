@@ -838,6 +838,8 @@ export interface UISettings {
   dialogueColor: string
   /** Android-only: ask the keyboard not to learn from what is typed. */
   incognitoKeyboard: boolean
+  /** Android-only: hide the system bars while a story is open. */
+  immersiveStory: boolean
   /**
    * How much of a turn's own progress the story view reports while generating.
    * `line` is the collapsed status line, `tree` opens the full timeline. Independent of

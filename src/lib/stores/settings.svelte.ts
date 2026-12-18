@@ -1209,6 +1209,7 @@ export function getDefaultUISettings(): UISettings {
     highlightDialogue: false,
     dialogueColor: '',
     incognitoKeyboard: false,
+    immersiveStory: false,
     activityReporting: 'line',
     cinematicMaxChars: 150,
     cinematicMinChars: 0,
@@ -1605,6 +1606,9 @@ class SettingsStore {
       if (incognitoKeyboard !== null)
         this.uiSettings.incognitoKeyboard = incognitoKeyboard === 'true'
       applyIncognitoKeyboard(this.uiSettings.incognitoKeyboard)
+
+      const immersiveStory = await database.getSetting('immersive_story')
+      if (immersiveStory !== null) this.uiSettings.immersiveStory = immersiveStory === 'true'
 
       const cinematicMaxChars = await database.getSetting('cinematic_max_chars')
       if (cinematicMaxChars !== null)
@@ -2711,6 +2715,11 @@ class SettingsStore {
     await database.setSetting('story_max_width', width)
   }
 
+  async setImmersiveStory(enabled: boolean) {
+    this.uiSettings.immersiveStory = enabled
+    await database.setSetting('immersive_story', enabled.toString())
+  }
+
   async setIncognitoKeyboard(enabled: boolean) {
     this.uiSettings.incognitoKeyboard = enabled
     await database.setSetting('incognito_keyboard', enabled.toString())
@@ -3260,6 +3269,7 @@ class SettingsStore {
     this.applyDialogueHighlight()
     await database.setSetting('incognito_keyboard', this.uiSettings.incognitoKeyboard.toString())
     applyIncognitoKeyboard(this.uiSettings.incognitoKeyboard)
+    await database.setSetting('immersive_story', this.uiSettings.immersiveStory.toString())
     await database.setSetting('cinematic_max_chars', this.uiSettings.cinematicMaxChars.toString())
     await database.setSetting('cinematic_min_chars', this.uiSettings.cinematicMinChars.toString())
     await database.setSetting(

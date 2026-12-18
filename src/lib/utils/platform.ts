@@ -52,6 +52,16 @@ export function supportsHover(): boolean {
   )
 }
 
+/** No-op off Android. Hides the system bars (an edge swipe brings them back), or shows them. */
+export function applyImmersive(enabled: boolean): void {
+  if (!isAndroid()) return
+  try {
+    window.AndroidBridge?.setImmersive(enabled)
+  } catch (e) {
+    console.warn('[platform] Failed to set immersive mode:', e)
+  }
+}
+
 /** No-op off Android. Asks the WebView's keyboard not to learn from what is typed. */
 export function applyIncognitoKeyboard(enabled: boolean): void {
   if (!isAndroid()) return
