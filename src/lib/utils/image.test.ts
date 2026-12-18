@@ -1,5 +1,6 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import {
+  sceneImageSpec,
   parseImageSpec,
   pickResolution,
   atLeastMinPixels,
@@ -542,3 +543,17 @@ function parseSize(size: string): { width: number; height: number } {
   const [width, height] = size.split('x').map(Number)
   return { width, height }
 }
+
+describe('sceneImageSpec', () => {
+  const spec = { orientation: 'square' as const, size: 'small' as const }
+
+  it('follows the screen only for a Cinematic story', () => {
+    vi.stubGlobal('window', { innerWidth: 1920, innerHeight: 1080 })
+    try {
+      expect(sceneImageSpec(spec, false)).toEqual(spec)
+      expect(sceneImageSpec(spec, true)).toEqual({ orientation: 'landscape', size: 'small' })
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})

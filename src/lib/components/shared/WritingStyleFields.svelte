@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isCinematicStory } from '#lib/services/cinematic/index.ts'
   import * as RadioGroup from '#lib/components/ui/radio-group/index.ts'
   import { Button } from '#lib/components/ui/button/index.ts'
   import { Label } from '#lib/components/ui/label/index.ts'
@@ -29,6 +30,7 @@
     /** `null` when the story holds no valid mode: nothing is selected and it runs as Text Only. */
     imageGenerationMode: ImageGenerationMode | null
     backgroundImagesEnabled: boolean
+    cinematicMode?: boolean
     referenceMode: boolean
     targetLength?: TargetLength
     /** Set to disable the length control, e.g. prompts that never reference it. */
@@ -42,6 +44,8 @@
     onVisualProseModeChange: (v: boolean) => void
     onImageGenerationModeChange: (v: ImageGenerationMode) => void
     onBackgroundImagesEnabledChange: (v: boolean) => void
+    /** Turning it on must also turn background images off; the switch is locked while it is on. */
+    onCinematicModeChange?: (v: boolean) => void
     onReferenceModeChange: (v: boolean) => void
     onTargetLengthChange?: (v: TargetLength) => void
     onNarratorReinforcementChange?: (v: NarratorReinforcement) => void
@@ -65,6 +69,7 @@
     portraitReferenceAvailable,
     imageGenerationMode,
     backgroundImagesEnabled,
+    cinematicMode = false,
     referenceMode,
     targetLength = 'dynamic',
     targetLengthDisabledReason,
@@ -76,6 +81,7 @@
     onVisualProseModeChange,
     onImageGenerationModeChange,
     onBackgroundImagesEnabledChange,
+    onCinematicModeChange,
     onReferenceModeChange,
     onTargetLengthChange,
     onNarratorReinforcementChange,
@@ -110,6 +116,36 @@
   }
   const imageProfileMissing = $derived(
     !imageGenerationEnabled || !backgroundAvailable || !portraitAvailable,
+  )
+
+  // Cinematic mode is the backdrop: a generated background would fight it, and Visual
+  // Prose content is HTML that cannot be read one paragraph at a time.
+  const cinematicOn = $derived(
+    isCinematicStory({
+      cinematicMode,
+      visualProseMode,
+      imageGenerationMode: imageGenerationMode ?? undefined,
+    }),
+  )
+  const backgroundLocked = $derived(
+    (!backgroundAvailable && !backgroundImagesEnabled) || cinematicOn,
+  )
+  const visualProseLocked = $derived(disabledFields?.visualProseMode || cinematicOn)
+  const visualProseReason = $derived(
+    disabledFields?.visualProseMode
+      ? disabledReason
+      : cinematicOn
+        ? 'Not available in Cinematic mode.'
+        : undefined,
+  )
+
+  // Without images there is no backdrop to read over.
+  const cinematicLockedReason = $derived(
+    visualProseMode
+      ? 'Not available with Visual Prose Styling.'
+      : (imageGenerationMode ?? 'none') === 'none'
+        ? 'Needs an image mode other than Text Only.'
+        : undefined,
   )
 
   // Names only: what each length asks for is up to the story's prompt pack, so no paragraph
@@ -315,14 +351,11 @@
 
     <!-- Extra Image Toggles -->
     <div class="grid grid-cols-1 gap-4 pt-2 md:grid-cols-2">
-      <div
-        class="flex items-center space-x-2"
-        class:opacity-50={!backgroundAvailable && !backgroundImagesEnabled}
-      >
+      <div class="flex items-center space-x-2" class:opacity-50={backgroundLocked}>
         <Switch
           id="bg-images"
           checked={backgroundImagesEnabled}
-          disabled={!backgroundAvailable && !backgroundImagesEnabled}
+          disabled={backgroundLocked}
           onCheckedChange={onBackgroundImagesEnabledChange}
         />
         <div class="grid gap-1.5 leading-none">
@@ -330,6 +363,11 @@
           <p class="text-muted-foreground text-xs">
             Generate immersive background images for scenes.
           </p>
+          {#if cinematicOn}
+            <p class="text-muted-foreground/70 text-xs italic">
+              Cinematic mode uses the story's own images as the backdrop.
+            </p>
+          {/if}
         </div>
       </div>
 
@@ -349,28 +387,48 @@
         </div>
       </div>
     </div>
+
+    {#if onCinematicModeChange}
+      <div class="flex items-center space-x-2 pt-2" class:opacity-50={cinematicLockedReason}>
+        <Switch
+          id="cinematic-mode"
+          checked={cinematicOn}
+          disabled={!!cinematicLockedReason}
+          onCheckedChange={onCinematicModeChange}
+        />
+        <div class="grid gap-1.5 leading-none">
+          <Label for="cinematic-mode">Cinematic Mode</Label>
+          <p class="text-muted-foreground text-xs">
+            Read one paragraph at a time over the latest scene image, visual-novel style.
+          </p>
+          {#if cinematicLockedReason}
+            <p class="text-muted-foreground/70 text-xs italic">{cinematicLockedReason}</p>
+          {/if}
+        </div>
+      </div>
+    {/if}
   </section>
 
   <!-- Visual Prose Styling -->
   <section class="space-y-2 pt-1">
     <div
       class="flex items-center space-x-2 py-4"
-      class:opacity-50={disabledFields?.visualProseMode}
-      class:pointer-events-none={disabledFields?.visualProseMode}
+      class:opacity-50={visualProseLocked}
+      class:pointer-events-none={visualProseLocked}
     >
       <Switch
         id="visual-prose"
         checked={visualProseMode}
         onCheckedChange={onVisualProseModeChange}
-        disabled={disabledFields?.visualProseMode}
+        disabled={visualProseLocked}
       />
       <div class="grid gap-1.5 leading-none">
         <Label for="visual-prose">Visual Prose Styling</Label>
         <p class="text-muted-foreground text-xs">
           Enable rich text formatting (colors, fonts) for dialogue and actions.
         </p>
-        {#if disabledFields?.visualProseMode && disabledReason}
-          <p class="text-muted-foreground/70 text-xs italic">{disabledReason}</p>
+        {#if visualProseLocked && visualProseReason}
+          <p class="text-muted-foreground/70 text-xs italic">{visualProseReason}</p>
         {/if}
       </div>
     </div>

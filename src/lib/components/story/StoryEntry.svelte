@@ -54,6 +54,7 @@
   import {
     findPrecedingUserAction,
     isGenerationErrorEntry,
+    regenerateOption,
     trailingAction,
   } from '#lib/utils/storyEntries.ts'
   import { canCreateCheckpointAt, entryNumber } from '#lib/utils/storyNavigation.ts'
@@ -75,6 +76,7 @@
     inlineImageService,
     resolveStylePrompt,
     retryImageGeneration,
+    regenerationPrompt,
   } from '#lib/services/ai/image/index.ts'
   import { database } from '#lib/services/database.ts'
   import { onMount } from 'svelte'
@@ -205,15 +207,6 @@
     }
   })
 
-  // Check if this is the latest narration entry (for retry button)
-  const isLatestNarration = $derived.by(() => {
-    if (entry.type !== 'narration') return false
-    const narrations = story.entries.filter((e) => e.type === 'narration')
-    if (narrations.length === 0) return false
-    return narrations[narrations.length - 1].id === entry.id
-  })
-
-  // Check if retry is available for this entry
   // One notion of busy for every affordance in this file, so none of them offers what the
   // store will refuse. The lease, not just `isGenerating`: that flag is unset for the
   // preparation before a turn and for the drain after Stop, and the store refuses across
@@ -225,48 +218,21 @@
       story.isGenerationLeaseHeld,
   )
 
-  // The tracked failure counts only while its error entry ends this story and branch: it is held in
-  // memory and outlives a switch to another one.
-  const errorPending = $derived(
-    !!ui.lastGenerationError &&
-      story.entries[story.entries.length - 1]?.id === ui.lastGenerationError.errorEntryId,
+  // Narrations only: the helper scans the story, and this component is mounted once per entry.
+  const regenerate = $derived(
+    entry.type === 'narration'
+      ? regenerateOption(story.entries, entry.id, {
+          retryScope: ui.retryBackup,
+          currentScope: story.currentScope,
+          locked: entriesLocked,
+          errorEntryId: ui.lastGenerationError?.errorEntryId ?? null,
+        })
+      : null,
   )
+  const canRetry = $derived(regenerate === 'retry')
+  const canSimpleRegenerate = $derived(regenerate === 'regenerate')
 
-  // Branch as well as story: a snapshot taken elsewhere would be refused on restore, and
-  // offering it here hides the regenerate that does work on this branch. A trailing action holds
-  // the backup after a Stop, so a retry would answer it, not this narration.
-  const canRetry = $derived(
-    isLatestNarration &&
-      !trailingAction(story.entries) &&
-      ui.retryBackup &&
-      story.currentScope &&
-      sameBranchScope(ui.retryBackup, story.currentScope) &&
-      !entriesLocked &&
-      !errorPending,
-  )
-
-  // Fallback regenerate: no matching retry backup exists, so there is no pre-generation
-  // snapshot to restore. Common rather than exceptional -- retry backups live in memory
-  // and do not survive an app restart or a story switch.
-  //
-  // Requires being the last entry outright, not just the last narration: with a trailing
-  // user_action the replacement would be appended below it while answering the prompt
-  // above it. `undoNarrationForRegenerate` enforces the same rule and throws, but the
-  // button should not offer what will be refused.
-  //
-  // findPrecedingUserAction is an O(n) scan of the whole story and this component is
-  // mounted once per entry, so it must stay behind the cheap guards -- evaluating it
-  // eagerly would make every mutation of story.entries an O(n^2) sweep across the list.
   const isLastEntry = $derived(story.entries[story.entries.length - 1]?.id === entry.id)
-  const canSimpleRegenerate = $derived(
-    isLatestNarration &&
-      isLastEntry &&
-      !canRetry &&
-      !entriesLocked &&
-      !errorPending &&
-      !!findPrecedingUserAction(story.entries, entry.id),
-  )
-
   const canGenerate = $derived(trailingAction(story.entries)?.id === entry.id && !entriesLocked)
 
   /**
@@ -932,27 +898,7 @@
     // Mark as regenerating (shows loading overlay)
     regeneratingImageIds = new Set([...regeneratingImageIds, imageId])
 
-    let finalPrompt = prompt
-
-    // If it's an inline image, try to reconstruct prompt with CURRENT style
-    // This allows style changes in settings to apply when retrying/regenerating.
-    // Skip when usePassedPromptAsIs is true so a custom user prompt is honoured.
-    if (
-      !usePassedPromptAsIs &&
-      image.generationMode === 'inline' &&
-      image.sourceText &&
-      image.sourceText.startsWith('<pic')
-    ) {
-      // Extract raw prompt from sourceText
-      const match = image.sourceText.match(/prompt=["']([^"']+)["']/i)
-      if (match && match[1]) {
-        const rawPrompt = match[1]
-
-        const stylePrompt = await fetchCurrentStylePrompt()
-        finalPrompt = `${rawPrompt.replace(/\.+$/, '')}. ${stylePrompt}`
-        console.log('[StoryEntry] Reconstructed prompt with new style:', finalPrompt)
-      }
-    }
+    const finalPrompt = usePassedPromptAsIs ? prompt : await regenerationPrompt(image)
 
     try {
       // Use centralized retry logic from ImageGenerationService

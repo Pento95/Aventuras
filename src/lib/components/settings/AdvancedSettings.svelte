@@ -1,6 +1,7 @@
 <script lang="ts">
   import {
     settings,
+    getDefaultUISettings,
     CLASSIFIER_WINDOW_MIN,
     CLASSIFIER_WINDOW_MAX,
     ENTRY_RETRIEVAL_WINDOW_MIN,
@@ -20,11 +21,14 @@
     Users,
     PenLine,
     Image as ImageIcon,
+    Clapperboard,
   } from '@lucide/svelte'
   import { Switch } from '#lib/components/ui/switch/index.ts'
   import { Label } from '#lib/components/ui/label/index.ts'
   import { Button } from '#lib/components/ui/button/index.ts'
   import { Slider } from '#lib/components/ui/slider/index.ts'
+  import { Input } from '#lib/components/ui/input/index.ts'
+  import { MIN_SLIDE_CHARS } from '#lib/services/cinematic/index.ts'
   import * as Collapsible from '#lib/components/ui/collapsible/index.ts'
   import { Separator } from '#lib/components/ui/separator/index.ts'
   import { advancedPanelView } from './advancedPanelView'
@@ -48,6 +52,7 @@
     suggestions: false,
     lorebookImport: false,
     imageOutput: false,
+    cinematic: false,
   })
 
   type SectionId = keyof typeof openSections
@@ -922,6 +927,72 @@
                 saveService()
               },
             })}
+          </div>
+        </Collapsible.Content>
+      </Collapsible.Root>
+    </div>
+
+    <!-- Cinematic mode -->
+    <div class="bg-card text-card-foreground rounded-lg border shadow-sm">
+      <Collapsible.Root bind:open={openSections.cinematic}>
+        {@render sectionHeader({
+          id: 'cinematic',
+          title: 'Cinematic Mode',
+          subtitle: 'How paragraphs are cut and joined into slides',
+          icon: Clapperboard,
+          iconWrap: 'bg-rose-500/10 group-hover/trigger:bg-rose-500/20',
+          iconColor: 'text-rose-500',
+          onReset: () => {
+            const defaults = getDefaultUISettings()
+            void settings.setCinematicMaxChars(defaults.cinematicMaxChars)
+            void settings.setCinematicMinChars(defaults.cinematicMinChars)
+          },
+          badge: {
+            text: settings.uiSettings.cinematicMinChars
+              ? `${settings.uiSettings.cinematicMinChars}–${settings.uiSettings.cinematicMaxChars} chars`
+              : `≤ ${settings.uiSettings.cinematicMaxChars} chars`,
+            muted: false,
+          },
+        })}
+
+        <Collapsible.Content>
+          <div class="bg-muted/10 space-y-3 border-t p-4">
+            <div class="flex items-center justify-between gap-4">
+              <div class="space-y-0.5">
+                <Label for="cinematic-max-chars" class="text-sm">Max characters per slide</Label>
+                <p class="text-muted-foreground text-xs">
+                  A longer paragraph is cut at a sentence end. Minimum {MIN_SLIDE_CHARS}; a single
+                  sentence is never cut.
+                </p>
+              </div>
+              <Input
+                id="cinematic-max-chars"
+                type="number"
+                min={MIN_SLIDE_CHARS}
+                step={10}
+                class="w-24"
+                value={settings.uiSettings.cinematicMaxChars}
+                onchange={(e) => settings.setCinematicMaxChars(e.currentTarget.valueAsNumber)}
+              />
+            </div>
+            <div class="flex items-center justify-between gap-4">
+              <div class="space-y-0.5">
+                <Label for="cinematic-min-chars" class="text-sm">Min characters per slide</Label>
+                <p class="text-muted-foreground text-xs">
+                  A shorter paragraph pulls in the next one, up to the maximum. 0 keeps every
+                  paragraph its own slide.
+                </p>
+              </div>
+              <Input
+                id="cinematic-min-chars"
+                type="number"
+                min={0}
+                step={10}
+                class="w-24"
+                value={settings.uiSettings.cinematicMinChars}
+                onchange={(e) => settings.setCinematicMinChars(e.currentTarget.valueAsNumber)}
+              />
+            </div>
           </div>
         </Collapsible.Content>
       </Collapsible.Root>

@@ -168,6 +168,8 @@ export interface StorySettings {
   visualProseMode?: boolean // Enable HTML/CSS visual output mode
   imageGenerationMode?: ImageGenerationMode
   backgroundImagesEnabled?: boolean
+  /** One paragraph at a time over the latest image; excludes background images and Visual Prose. */
+  cinematicMode?: boolean
   referenceMode?: boolean
   targetLength?: TargetLength
   narratorReinforcement?: NarratorReinforcement
@@ -842,6 +844,10 @@ export interface UISettings {
    * `debugMode`: that captures request payloads, this captures what ran and for how long.
    */
   activityReporting: ActivityReporting
+  /** Longest Cinematic-mode slide before a paragraph is cut at a sentence end. */
+  cinematicMaxChars: number
+  /** Shortest Cinematic-mode slide before the next paragraph is pulled in; 0 never merges. */
+  cinematicMinChars: number
 }
 
 /**

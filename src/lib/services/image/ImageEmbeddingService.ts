@@ -12,7 +12,7 @@
  * 4. Swap all placeholders back with final HTML
  */
 
-import type { EmbeddedImage } from '#lib/types/index.ts'
+import type { EmbeddedImage, EmbeddedImageMeta } from '#lib/types/index.ts'
 import { parseStoryMarkdown, parseStoryMarkdownInline } from '#lib/utils/markdown.ts'
 import { dialogueSpans } from '#lib/utils/dialogue.ts'
 import { sanitizeVisualProse } from '#lib/utils/htmlSanitize.ts'
@@ -32,7 +32,7 @@ interface ImageMarker {
 }
 
 /** Filter to agentic images that can be displayed as text-linked markers. */
-function getDisplayableAgenticImages(images: EmbeddedImage[]): EmbeddedImage[] {
+function getDisplayableAgenticImages(images: EmbeddedImageMeta[]): EmbeddedImageMeta[] {
   return images.filter(
     (img) =>
       img.generationMode !== 'inline' &&
@@ -56,7 +56,7 @@ function getDisplayableAgenticImages(images: EmbeddedImage[]): EmbeddedImage[] {
  */
 function buildAgenticMarkers(
   content: string,
-  images: EmbeddedImage[],
+  images: EmbeddedImageMeta[],
   snapToDialogue: boolean,
 ): ImageMarker[] {
   const snapped = snapToDialogue
@@ -85,11 +85,11 @@ export function clearImageMarkerCache(): void {
   rawMarkerCache.clear()
 }
 
-function markerSignature(images: EmbeddedImage[]): string {
+function markerSignature(images: EmbeddedImageMeta[]): string {
   return images.map((img) => `${img.id}:${img.status}:${img.sourceText}`).join('\u0000')
 }
 
-function rawMarkers(content: string, images: EmbeddedImage[]): ImageMarker[] {
+function rawMarkers(content: string, images: EmbeddedImageMeta[]): ImageMarker[] {
   const signature = markerSignature(images)
   const cached = rawMarkerCache.get(content)
   if (cached?.signature === signature) {
@@ -109,7 +109,7 @@ function rawMarkers(content: string, images: EmbeddedImage[]): ImageMarker[] {
   return markers
 }
 
-function findAgenticMarkers(content: string, images: EmbeddedImage[]): ImageMarker[] {
+function findAgenticMarkers(content: string, images: EmbeddedImageMeta[]): ImageMarker[] {
   const displayable = getDisplayableAgenticImages(images)
   const sortedImages = [...displayable].sort((a, b) => b.sourceText.length - a.sourceText.length)
   const markers: ImageMarker[] = []
@@ -275,6 +275,42 @@ function processUnified(
   }
 
   return html
+}
+
+export interface ImageAnchor {
+  start: number
+  end: number
+  /** Missing for a `<pic>` tag that has no record yet. */
+  imageId?: string
+  kind: 'inline' | 'agentic'
+}
+
+/**
+ * Where each image sits in the content, in reading order: the `<pic>` tag itself for an
+ * inline image, the (dialogue-snapped) source text for an agentic one. The same positions
+ * the renderer lifts out, so a reader that cuts the content at them agrees with it.
+ */
+export function findImageAnchors(content: string, images: EmbeddedImageMeta[]): ImageAnchor[] {
+  const anchors: ImageAnchor[] = []
+
+  const inlineIds = new Map<string, string>()
+  for (const img of images) {
+    if (img.generationMode === 'inline') inlineIds.set(img.sourceText, img.id)
+  }
+  for (const match of content.matchAll(picTagRegex())) {
+    anchors.push({
+      start: match.index,
+      end: match.index + match[0].length,
+      imageId: inlineIds.get(match[0]),
+      kind: 'inline',
+    })
+  }
+
+  for (const m of buildAgenticMarkers(content, images, true)) {
+    anchors.push({ start: m.start, end: m.end, imageId: m.imageId, kind: 'agentic' })
+  }
+
+  return anchors.sort((a, b) => a.start - b.start)
 }
 
 /**

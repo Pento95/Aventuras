@@ -16,6 +16,8 @@
   import StreamingEntry from './StreamingEntry.svelte'
   import ActionInput from './ActionInput.svelte'
   import ActionChoices from './ActionChoices.svelte'
+  import CinematicToggle from './CinematicToggle.svelte'
+  import { isCinematicStory } from '#lib/services/cinematic/index.ts'
   import { Button } from '#lib/components/ui/button/index.ts'
   import EmptyState from '#lib/components/ui/empty-state/empty-state.svelte'
   import { eventBus, type BranchSwitchedEvent } from '#lib/services/events.ts'
@@ -26,6 +28,8 @@
   import RegenerateEntryModal from './RegenerateEntryModal.svelte'
   import CreateCheckpointModal from './CreateCheckpointModal.svelte'
   import CreateBranchModal from '#lib/components/branch/CreateBranchModal.svelte'
+
+  const cinematicStory = $derived(isCinematicStory(story.currentStory?.settings))
 
   const storyMaxWidthStyle = $derived.by(() => {
     const maxWidth =
@@ -693,8 +697,13 @@
     </div>
 
     <!-- Scroll navigation buttons (floating at bottom of scroll container) -->
-    {#if story.entries.length > 0}
+    {#if story.entries.length > 0 || cinematicStory}
       <div class="pointer-events-none sticky right-0 bottom-0 left-0 z-20 flex justify-center py-2">
+        {#if cinematicStory}
+          <div class="pointer-events-auto absolute bottom-2 left-3">
+            <CinematicToggle />
+          </div>
+        {/if}
         <div class="pointer-events-auto flex gap-2">
           {#if settings.uiSettings.showScrollToTop && !atVeryTop}
             <div transition:fade={{ duration: 150 }}>

@@ -17,6 +17,7 @@
     imageGenerationEnabled: boolean
     imageGenerationMode: ImageGenerationMode
     backgroundImagesEnabled: boolean
+    cinematicMode?: boolean
     referenceMode: boolean
     targetLength?: TargetLength
     narratorReinforcement?: NarratorReinforcement
@@ -28,6 +29,7 @@
     onVisualProseModeChange: (v: boolean) => void
     onImageGenerationModeChange: (v: ImageGenerationMode) => void
     onBackgroundImagesEnabledChange: (v: boolean) => void
+    onCinematicModeChange?: (v: boolean) => void
     onReferenceModeChange: (v: boolean) => void
     onTargetLengthChange?: (v: TargetLength) => void
     onNarratorReinforcementChange?: (v: NarratorReinforcement) => void
@@ -41,6 +43,7 @@
     imageGenerationEnabled,
     imageGenerationMode,
     backgroundImagesEnabled,
+    cinematicMode,
     referenceMode,
     targetLength = 'dynamic',
     narratorReinforcement = 'full',
@@ -52,6 +55,7 @@
     onVisualProseModeChange,
     onImageGenerationModeChange,
     onBackgroundImagesEnabledChange,
+    onCinematicModeChange,
     onReferenceModeChange,
     onTargetLengthChange,
     onNarratorReinforcementChange,
@@ -84,6 +88,7 @@
       {imageGenerationEnabled}
       {imageGenerationMode}
       {backgroundImagesEnabled}
+      {cinematicMode}
       {referenceMode}
       {targetLength}
       {narratorReinforcement}
@@ -95,6 +100,7 @@
       {onVisualProseModeChange}
       {onImageGenerationModeChange}
       {onBackgroundImagesEnabledChange}
+      {onCinematicModeChange}
       {onReferenceModeChange}
       {onTargetLengthChange}
       {onNarratorReinforcementChange}

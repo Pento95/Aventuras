@@ -75,6 +75,8 @@ export {
   type ImageProfileSlot,
   getProviderDisplayName,
   retryImageGeneration,
+  regenerationPrompt,
+  sceneImageSpecFor,
   generatePortrait,
   runImageGeneration,
   beginImageAttempt,

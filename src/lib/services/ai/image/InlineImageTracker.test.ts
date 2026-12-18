@@ -9,6 +9,7 @@ vi.mock('#lib/services/database.ts', () => ({
     updateEmbeddedImage: (...args: unknown[]) => updateEmbeddedImage(...args),
     cancelEmbeddedImage: async () => true,
     failEmbeddedImage: async () => {},
+    getStory: async () => null,
     // The style lookup the tracker awaits before it registers a tag.
     getPackTemplate: async () => {
       await new Promise((resolve) => setTimeout(resolve, 5))

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { withCinematicRules } from '#lib/services/cinematic/index.ts'
   import { onDestroy } from 'svelte'
   import { story } from '#lib/stores/story.svelte.ts'
   import { hasRequiredCredentials } from '#lib/services/ai/image/index.ts'
@@ -252,15 +253,19 @@
     {portraitReferenceAvailable}
     imageGenerationMode={storySettings.imageGenerationMode ?? null}
     backgroundImagesEnabled={storySettings.backgroundImagesEnabled ?? false}
+    cinematicMode={storySettings.cinematicMode ?? false}
     referenceMode={storySettings.referenceMode ?? false}
     targetLength={storySettings.targetLength ?? 'dynamic'}
     onPOVChange={(v) => story.updateStorySettings({ pov: v })}
     onTenseChange={(v) => story.updateStorySettings({ tense: v })}
     onToneChange={(v) => story.updateStorySettings({ tone: v })}
     onVisualProseModeChange={(v) => story.updateStorySettings({ visualProseMode: v })}
-    onImageGenerationModeChange={(v) => story.updateStorySettings({ imageGenerationMode: v })}
+    onImageGenerationModeChange={(v) =>
+      story.updateStorySettings(withCinematicRules(storySettings, { imageGenerationMode: v }))}
     onBackgroundImagesEnabledChange={(v) =>
       story.updateStorySettings({ backgroundImagesEnabled: v })}
+    onCinematicModeChange={(v) =>
+      story.updateStorySettings(withCinematicRules(storySettings, { cinematicMode: v }))}
     onReferenceModeChange={(v) => story.updateStorySettings({ referenceMode: v })}
     onTargetLengthChange={(v) => story.updateStorySettings({ targetLength: v })}
     targetLengthDisabledReason={lengthUnavailableReason}

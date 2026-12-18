@@ -4,6 +4,7 @@ import {
   findPrecedingUserAction,
   GENERATION_ERROR_SOURCE,
   isGenerationErrorEntry,
+  regenerateOption,
   trailingAction,
 } from './storyEntries'
 
@@ -107,5 +108,41 @@ describe('trailingAction', () => {
 
   it('returns nothing for an empty story', () => {
     expect(trailingAction([])).toBeNull()
+  })
+})
+
+describe('regenerateOption', () => {
+  const main = { storyId: 's1', branchId: null }
+  const ctx = { retryScope: main, currentScope: main, locked: false, errorEntryId: null }
+  const story = [entry('a1', 'user_action', 0), entry('n1', 'narration', 1)]
+
+  it('restores the snapshot only when it was taken on this branch', () => {
+    expect(regenerateOption(story, 'n1', ctx)).toBe('retry')
+    // A backup spread from a partial record carries `undefined` for the main branch.
+    const spread = { storyId: 's1', branchId: undefined as unknown as null }
+    expect(regenerateOption(story, 'n1', { ...ctx, retryScope: spread })).toBe('retry')
+    const other = { ...ctx, retryScope: { storyId: 's1', branchId: 'b2' } }
+    expect(regenerateOption(story, 'n1', other)).toBe('regenerate')
+  })
+
+  it('offers nothing for an older narration, or one an action now follows', () => {
+    const longer = [...story, entry('a2', 'user_action', 2), entry('n2', 'narration', 3)]
+    expect(regenerateOption(longer, 'n1', ctx)).toBeNull()
+    // The backup answers the trailing action, and a plain regenerate would land below it.
+    const trailing = [...story, entry('a2', 'user_action', 2)]
+    expect(regenerateOption(trailing, 'n1', ctx)).toBeNull()
+    expect(regenerateOption(trailing, 'n1', { ...ctx, retryScope: null })).toBeNull()
+  })
+
+  it('leaves a failed turn to its own Retry, but not one already moved past', () => {
+    const failed = [...story, entry('a2', 'user_action', 2), entry('err', 'system', 3)]
+    expect(regenerateOption(failed, 'n1', { ...ctx, errorEntryId: 'err' })).toBeNull()
+    // The tracked error outlives a branch switch; elsewhere it must not block anything.
+    expect(regenerateOption(story, 'n1', { ...ctx, errorEntryId: 'err' })).toBe('retry')
+  })
+
+  it('needs an action to answer when there is no snapshot', () => {
+    const opening = [entry('n0', 'narration', 0)]
+    expect(regenerateOption(opening, 'n0', { ...ctx, retryScope: null })).toBeNull()
   })
 })

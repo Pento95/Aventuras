@@ -16,6 +16,7 @@
     visualProseMode: boolean
     imageGenerationMode: ImageGenerationMode
     backgroundImagesEnabled: boolean
+    cinematicMode?: boolean
     referenceMode: boolean
     importChatAsEntries: boolean
     hasChatFile: boolean
@@ -28,6 +29,7 @@
     onVisualProseModeChange: (v: boolean) => void
     onImageGenerationModeChange: (v: ImageGenerationMode) => void
     onBackgroundImagesEnabledChange: (v: boolean) => void
+    onCinematicModeChange?: (v: boolean) => void
     onReferenceModeChange: (v: boolean) => void
     onImportChatToggle: (v: boolean) => void
   }
@@ -40,6 +42,7 @@
     visualProseMode,
     imageGenerationMode,
     backgroundImagesEnabled,
+    cinematicMode,
     referenceMode,
     importChatAsEntries,
     hasChatFile,
@@ -52,6 +55,7 @@
     onVisualProseModeChange,
     onImageGenerationModeChange,
     onBackgroundImagesEnabledChange,
+    onCinematicModeChange,
     onReferenceModeChange,
     onImportChatToggle,
   }: Props = $props()
@@ -188,6 +192,7 @@
       {imageGenerationEnabled}
       {imageGenerationMode}
       {backgroundImagesEnabled}
+      {cinematicMode}
       {referenceMode}
       {onPOVChange}
       {onTenseChange}
@@ -195,6 +200,7 @@
       {onVisualProseModeChange}
       {onImageGenerationModeChange}
       {onBackgroundImagesEnabledChange}
+      {onCinematicModeChange}
       {onReferenceModeChange}
     />
   </ScrollArea>

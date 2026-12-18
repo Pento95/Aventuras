@@ -3,6 +3,7 @@
  * Implements a Svelte action for easy attachment to any element.
  */
 import { isIos } from './platform'
+import { DESKTOP_BREAKPOINT } from '#lib/constants/layout.ts'
 
 export type SwipeDirection = 'left' | 'right' | 'up' | 'down'
 
@@ -30,6 +31,14 @@ export interface SwipeOptions {
   onSwipeDown?: (event: SwipeEvent) => void
   /** Whether to prevent default touch behavior (default: false) */
   preventDefault?: boolean
+}
+
+/** Which screen edge a swipe started on, if any: the band `AppShell` opens the side panels from. */
+export function swipeEdge(event: SwipeEvent): 'left' | 'right' | null {
+  const band = window.innerWidth <= DESKTOP_BREAKPOINT ? 30 : 20
+  if (event.startX <= band) return 'left'
+  if (event.startX >= window.innerWidth - band) return 'right'
+  return null
 }
 
 /** Text entry owns its own horizontal drags: a caret or a selection is not a swipe. */

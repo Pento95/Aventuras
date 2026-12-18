@@ -132,6 +132,7 @@ export class STImportWizardStore {
   visualProseMode = $state(false)
   imageGenerationMode = $state<ImageGenerationMode>('none')
   backgroundImagesEnabled = $state(false)
+  cinematicMode = $state(false)
   referenceMode = $state(false)
   importChatAsEntries = $state(false) // true = import chat, false = fresh start with card opening
   chapterizeAfterImport = $state(false)
@@ -736,6 +737,7 @@ export class STImportWizardStore {
           visualProseMode: this.visualProseMode,
           imageGenerationMode: this.imageGenerationMode,
           backgroundImagesEnabled: this.backgroundImagesEnabled,
+          cinematicMode: this.cinematicMode,
           referenceMode: this.referenceMode,
         },
         title: this.storyTitle,

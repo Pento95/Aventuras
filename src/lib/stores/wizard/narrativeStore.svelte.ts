@@ -48,6 +48,7 @@ export class NarrativeStore {
   visualProseMode = $state(false)
   imageGenerationMode = $state<ImageGenerationMode>('none')
   backgroundImagesEnabled = $state(false)
+  cinematicMode = $state(false)
   referenceMode = $state(false)
   targetLength = $state<TargetLength>('dynamic')
   narratorReinforcement = $state<NarratorReinforcement>('full')

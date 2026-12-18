@@ -501,12 +501,20 @@
           onToneChange={(v) => (wizard.narrative.tone = v)}
           onVisualProseModeChange={(v) => (wizard.narrative.visualProseMode = v)}
           imageGenerationMode={wizard.narrative.imageGenerationMode}
-          onImageGenerationModeChange={(v) => (wizard.narrative.imageGenerationMode = v)}
+          onImageGenerationModeChange={(v) => {
+            wizard.narrative.imageGenerationMode = v
+            if (v === 'none') wizard.narrative.cinematicMode = false
+          }}
           backgroundImagesEnabled={wizard.narrative.backgroundImagesEnabled}
+          cinematicMode={wizard.narrative.cinematicMode}
           referenceMode={wizard.narrative.referenceMode}
           targetLength={wizard.narrative.targetLength}
           narratorReinforcement={wizard.narrative.narratorReinforcement}
           onBackgroundImagesEnabledChange={(v) => (wizard.narrative.backgroundImagesEnabled = v)}
+          onCinematicModeChange={(v) => {
+            wizard.narrative.cinematicMode = v
+            if (v) wizard.narrative.backgroundImagesEnabled = false
+          }}
           onReferenceModeChange={(v) => (wizard.narrative.referenceMode = v)}
           onTargetLengthChange={(v) => (wizard.narrative.targetLength = v)}
           onNarratorReinforcementChange={(v) => (wizard.narrative.narratorReinforcement = v)}

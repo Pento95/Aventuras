@@ -8,6 +8,7 @@
   import Header from './Header.svelte'
   import ProfileWarningBanner from './ProfileWarningBanner.svelte'
   import StoryView from '#lib/components/story/StoryView.svelte'
+  import CinematicView from '#lib/components/story/CinematicView.svelte'
   import LibraryView from '#lib/components/story/LibraryView.svelte'
   import GalleryTab from '#lib/components/story/GalleryTab.svelte'
   import LorebookView from '#lib/components/lorebook/LorebookView.svelte'
@@ -19,12 +20,12 @@
   import SyncModal from '#lib/components/sync/SyncModal.svelte'
   import STChatImportModal from '#lib/components/modals/STChatImportModal.svelte'
   import UpdateDialog from '#lib/components/updater/UpdateDialog.svelte'
-  import { swipe, type SwipeEvent } from '#lib/utils/swipe.ts'
+  import { swipe, swipeEdge, type SwipeEvent } from '#lib/utils/swipe.ts'
   import { releaseOrphanScrollLock, isBodyLockPresent } from '#lib/utils/scrollLock.ts'
   import { createLogger } from '#lib/log.ts'
+  import { isCinematicStory } from '#lib/services/cinematic/index.ts'
   import { Bug } from '@lucide/svelte'
   import {
-    DESKTOP_BREAKPOINT,
     MIN_SIDEBAR_WIDTH,
     MAX_SIDEBAR_WIDTH,
     MAX_SIDEBAR_RATIO,
@@ -36,19 +37,29 @@
 
   const log = createLogger('AppShell')
 
-  const edgeWidth = () => (window.innerWidth <= DESKTOP_BREAKPOINT ? 30 : 20)
+  const cinematicStory = $derived(isCinematicStory(story.currentStory?.settings))
+  const showCinematic = $derived(cinematicStory && !ui.cinematicClassicView)
+
+  // The classic-view override is a moment's choice for one story, not a setting. Deriveds, so
+  // a settings write that replaces `currentStory` with the same story does not reset it.
+  const currentStoryId = $derived(story.currentStory?.id)
+  $effect(() => {
+    void currentStoryId
+    void cinematicStory
+    ui.cinematicClassicView = false
+  })
 
   // Read off the shell rather than an overlay strip, which would take the taps of whatever lies under it.
   // Each edge listens only while neither panel is open: a swipe in an open panel belongs to its tabs.
   function handleEdgeSwipeLeft(event: SwipeEvent) {
-    if (event.startX < window.innerWidth - edgeWidth()) return
+    if (swipeEdge(event) !== 'right') return
     if (story.currentStory && !ui.sidebarOpen && !ui.navPanelOpen) {
       ui.toggleSidebar()
     }
   }
 
   function handleEdgeSwipeRight(event: SwipeEvent) {
-    if (event.startX > edgeWidth()) return
+    if (swipeEdge(event) !== 'left') return
     if (story.currentStory && !ui.sidebarOpen && !ui.navPanelOpen) {
       ui.toggleNavPanel()
     }
@@ -309,7 +320,11 @@
 
         <main class="min-w-0 flex-1 overflow-hidden">
           {#if ui.activePanel === 'story' && story.currentStory}
-            <StoryView />
+            {#if showCinematic}
+              <CinematicView />
+            {:else}
+              <StoryView />
+            {/if}
           {:else if ui.activePanel === 'gallery' && story.currentStory}
             <GalleryTab />
           {:else if ui.activePanel === 'lorebook' && story.currentStory}

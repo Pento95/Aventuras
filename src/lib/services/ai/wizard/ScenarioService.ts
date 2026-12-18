@@ -4,6 +4,7 @@
  * Provides AI-powered scenario generation for the story wizard.
  */
 
+import { withCinematicRules } from '#lib/services/cinematic/index.ts'
 import { settings } from '#lib/stores/settings.svelte.ts'
 import type {
   StoryMode,
@@ -57,6 +58,7 @@ export interface WizardData {
     visualProseMode?: boolean
     imageGenerationMode?: ImageGenerationMode
     backgroundImagesEnabled?: boolean
+    cinematicMode?: boolean
     referenceMode?: boolean
     targetLength?: TargetLength
     narratorReinforcement?: NarratorReinforcement
@@ -813,6 +815,7 @@ class ScenarioService {
       inlineImageMode?: boolean
       imageGenerationMode?: ImageGenerationMode
       backgroundImagesEnabled?: boolean
+      cinematicMode?: boolean
       referenceMode?: boolean
       targetLength?: TargetLength
       narratorReinforcement?: NarratorReinforcement
@@ -832,7 +835,7 @@ class ScenarioService {
       genre: genreLabel,
       description: expandedSetting?.description,
       mode,
-      settings: {
+      settings: withCinematicRules(undefined, {
         pov: writingStyle.pov,
         tense: writingStyle.tense,
         tone: writingStyle.tone,
@@ -840,10 +843,11 @@ class ScenarioService {
         visualProseMode: writingStyle.visualProseMode,
         imageGenerationMode: writingStyle.imageGenerationMode,
         backgroundImagesEnabled: writingStyle.backgroundImagesEnabled,
+        cinematicMode: writingStyle.cinematicMode,
         referenceMode: writingStyle.referenceMode,
         targetLength: writingStyle.targetLength,
         narratorReinforcement: writingStyle.narratorReinforcement,
-      },
+      }),
       protagonist: {
         name: protagonist?.name || (writingStyle.pov === 'second' ? 'You' : 'The Protagonist'),
         description: protagonist?.description,

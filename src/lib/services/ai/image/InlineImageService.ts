@@ -12,7 +12,7 @@
  */
 
 import type { Character, EmbeddedImage } from '#lib/types/index.ts'
-import { beginImageAttempt, runImageGeneration } from './imageUtils'
+import { beginImageAttempt, runImageGeneration, sceneImageSpecFor } from './imageUtils'
 import { database } from '#lib/services/database.ts'
 import { settings } from '#lib/stores/settings.svelte.ts'
 import { emitImageQueued } from '#lib/services/events.ts'
@@ -176,6 +176,7 @@ export class InlineImageGenerationService {
     const stylePrompt = await resolveStylePrompt(context.storyId, imageSettings.styleId)
     const fullPrompt = `${tag.prompt}. ${stylePrompt}`
 
+    sizeToUse = await sceneImageSpecFor(context.storyId, sizeToUse)
     const { width, height } = expectedPixels(sizeToUse)
 
     // Create pending record in database

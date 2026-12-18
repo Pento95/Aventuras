@@ -74,6 +74,7 @@ import {
   resolveStylePrompt,
   runImageGeneration,
   beginImageAttempt,
+  sceneImageSpecFor,
 } from './image'
 import type {
   InlineImageContext,
@@ -1198,6 +1199,11 @@ class AIService {
     const stylePrompt = await resolveStylePrompt(storyId, styleId)
     const fullPrompt = `${scene.prompt}. ${stylePrompt}`
 
+    if (!scene.generatePortrait) sizeToUse = await sceneImageSpecFor(storyId, sizeToUse)
+    if (references) {
+      const fallback = references.withoutReferences
+      fallback.size = await sceneImageSpecFor(storyId, fallback.size)
+    }
     const { width, height } = expectedPixels(sizeToUse)
     // Create pending record in database
     const embeddedImage: Omit<EmbeddedImage, 'createdAt'> = {

@@ -653,6 +653,23 @@ class UIStore {
     return entryId
   }
 
+  /**
+   * Where the Cinematic view left the reader, as a slide key per story. Lives here for
+   * the same reason as `pendingEntryScrollId`: the view is destroyed behind other panels.
+   */
+  cinematicPositions = $state<Record<string, string>>({})
+
+  /** Show a Cinematic story in the classic view for now — where entries are edited. */
+  cinematicClassicView = $state(false)
+
+  setCinematicPosition(storyId: string, key: string) {
+    this.cinematicPositions[storyId] = key
+  }
+
+  toggleCinematicClassicView() {
+    this.cinematicClassicView = !this.cinematicClassicView
+  }
+
   openSettings() {
     this.settingsModalOpen = true
   }

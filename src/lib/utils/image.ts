@@ -236,6 +236,23 @@ export type AspectRatio = `${number}:${number}`
 const ASPECT_RATIO = /^\d+(\.\d+)?:\d+(\.\d+)?$/
 export const isAspectRatio = (value: string): value is AspectRatio => ASPECT_RATIO.test(value)
 
+/** The orientation a viewport of `width` × `height` is best filled by. */
+export function screenOrientation(width: number, height: number): ImageOrientation {
+  if (width > height) return 'landscape'
+  if (width < height) return 'portrait'
+  return 'square'
+}
+
+/**
+ * The spec a scene image is generated with. In Cinematic mode the image is the backdrop,
+ * so its orientation follows the screen at generation time rather than the configured
+ * intent. Portraits keep their own spec.
+ */
+export function sceneImageSpec(spec: ImageSpec, cinematic: boolean): ImageSpec {
+  if (!cinematic || typeof window === 'undefined') return spec
+  return { ...spec, orientation: screenOrientation(window.innerWidth, window.innerHeight) }
+}
+
 /** The canonical `w:h` for an orientation. */
 export function specToRatioString(spec: ImageSpec): AspectRatio {
   const [w, h] = ORIENTATION_RATIO[spec.orientation]

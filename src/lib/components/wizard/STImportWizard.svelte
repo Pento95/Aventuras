@@ -236,6 +236,7 @@
           visualProseMode={wizard.visualProseMode}
           imageGenerationMode={wizard.imageGenerationMode}
           backgroundImagesEnabled={wizard.backgroundImagesEnabled}
+          cinematicMode={wizard.cinematicMode}
           referenceMode={wizard.referenceMode}
           importChatAsEntries={wizard.importChatAsEntries}
           hasChatFile={wizard.chatParseResult !== null}
@@ -246,8 +247,15 @@
           onTenseChange={(v) => (wizard.selectedTense = v)}
           onToneChange={(v) => (wizard.tone = v)}
           onVisualProseModeChange={(v) => (wizard.visualProseMode = v)}
-          onImageGenerationModeChange={(v) => (wizard.imageGenerationMode = v)}
+          onImageGenerationModeChange={(v) => {
+            wizard.imageGenerationMode = v
+            if (v === 'none') wizard.cinematicMode = false
+          }}
           onBackgroundImagesEnabledChange={(v) => (wizard.backgroundImagesEnabled = v)}
+          onCinematicModeChange={(v) => {
+            wizard.cinematicMode = v
+            if (v) wizard.backgroundImagesEnabled = false
+          }}
           onReferenceModeChange={(v) => (wizard.referenceMode = v)}
           onImportChatToggle={(v) => (wizard.importChatAsEntries = v)}
         />

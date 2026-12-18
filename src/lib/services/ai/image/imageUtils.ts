@@ -15,11 +15,43 @@ import { normalizeBaseUrl } from '#lib/utils/url.ts'
 import {
   expectedPixels,
   defaultImageSpec,
+  sceneImageSpec,
   storyImageMode,
   type ImageSpec,
 } from '#lib/utils/image.ts'
+import { resolveStylePrompt } from './stylePrompt'
+import { isCinematicStory } from '#lib/services/cinematic/index.ts'
 
 const log = createLogger('ImageUtils')
+
+/** `sceneImageSpec` for the image's own story. ADR(cinematic-scene-orientation). */
+export async function sceneImageSpecFor(storyId: string, spec: ImageSpec): Promise<ImageSpec> {
+  try {
+    const story = await database.getStory(storyId)
+    return sceneImageSpec(spec, isCinematicStory(story?.settings))
+  } catch (error) {
+    log('story lookup failed, keeping configured orientation', { storyId, error })
+    return spec
+  }
+}
+
+/**
+ * The prompt a regeneration sends: an inline image is rebuilt from its `<pic>` tag with
+ * the style chosen now, so a style change applies; anything else keeps its stored prompt.
+ */
+export async function regenerationPrompt(image: {
+  storyId: string
+  prompt: string
+  sourceText: string
+  generationMode?: EmbeddedImage['generationMode']
+}): Promise<string> {
+  if (image.generationMode !== 'inline') return image.prompt
+  const raw = image.sourceText.match(/prompt=["']([^"']+)["']/i)?.[1]
+  if (!raw) return image.prompt
+  const styleId = settings.systemServicesSettings.imageGeneration.styleId
+  const stylePrompt = await resolveStylePrompt(image.storyId, styleId)
+  return `${raw.replace(/\.+$/, '')}. ${stylePrompt}`
+}
 
 const IMAGE_PROFILE_SLOTS = ['standard', 'background', 'portrait', 'reference'] as const
 
@@ -335,7 +367,7 @@ export async function retryImageGeneration(
 
   const profile = settings.getImageProfile(profileId)
   const model = profile?.model ?? ''
-  const size = imageSettings.size
+  const size = await sceneImageSpecFor(image.storyId, imageSettings.size)
   const { width, height } = expectedPixels(size)
 
   log('Retrying image generation', { imageId, profileId, model, size })

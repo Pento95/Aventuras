@@ -2,6 +2,7 @@ import { story } from '#lib/stores/story.svelte.ts'
 import { ui } from '#lib/stores/ui.svelte.ts'
 import { settings } from '#lib/stores/settings.svelte.ts'
 import { aiService } from '#lib/services/ai/index.ts'
+import { withCinematicRules } from '#lib/services/cinematic/index.ts'
 import {
   type ExpandedSetting,
   type GeneratedCharacter,
@@ -168,6 +169,14 @@ export class WizardStore {
       storySettings.imageGenerationMode ?? narrative.imageGenerationMode
     narrative.backgroundImagesEnabled =
       storySettings.backgroundImagesEnabled ?? narrative.backgroundImagesEnabled
+    const cinematic = withCinematicRules(undefined, {
+      cinematicMode: storySettings.cinematicMode ?? narrative.cinematicMode,
+      visualProseMode: narrative.visualProseMode,
+      imageGenerationMode: narrative.imageGenerationMode,
+      backgroundImagesEnabled: narrative.backgroundImagesEnabled,
+    })
+    narrative.cinematicMode = cinematic.cinematicMode
+    narrative.backgroundImagesEnabled = cinematic.backgroundImagesEnabled
     narrative.referenceMode = storySettings.referenceMode ?? narrative.referenceMode
     narrative.targetLength = storySettings.targetLength ?? narrative.targetLength
     narrative.narratorReinforcement =
@@ -560,6 +569,7 @@ export class WizardStore {
           visualProseMode: this.narrative.visualProseMode,
           imageGenerationMode: this.narrative.imageGenerationMode,
           backgroundImagesEnabled: this.narrative.backgroundImagesEnabled,
+          cinematicMode: this.narrative.cinematicMode,
           referenceMode: this.narrative.referenceMode,
           targetLength: this.narrative.targetLength,
           narratorReinforcement: this.narrative.narratorReinforcement,

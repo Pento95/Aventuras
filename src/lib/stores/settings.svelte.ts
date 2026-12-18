@@ -1,3 +1,4 @@
+import { MIN_SLIDE_CHARS } from '#lib/services/cinematic/index.ts'
 import type {
   APIProfile,
   APISettings,
@@ -1173,6 +1174,16 @@ function customColorsDefined(): boolean {
   )
 }
 
+function clampCinematicMaxChars(chars: number): number {
+  if (!Number.isFinite(chars)) return getDefaultUISettings().cinematicMaxChars
+  return Math.max(MIN_SLIDE_CHARS, Math.round(chars))
+}
+
+function clampCinematicMinChars(chars: number): number {
+  if (!Number.isFinite(chars)) return getDefaultUISettings().cinematicMinChars
+  return Math.max(0, Math.round(chars))
+}
+
 export function getDefaultUISettings(): UISettings {
   return {
     theme: 'dark',
@@ -1199,6 +1210,8 @@ export function getDefaultUISettings(): UISettings {
     dialogueColor: '',
     incognitoKeyboard: false,
     activityReporting: 'line',
+    cinematicMaxChars: 150,
+    cinematicMinChars: 0,
   }
 }
 
@@ -1592,6 +1605,13 @@ class SettingsStore {
       if (incognitoKeyboard !== null)
         this.uiSettings.incognitoKeyboard = incognitoKeyboard === 'true'
       applyIncognitoKeyboard(this.uiSettings.incognitoKeyboard)
+
+      const cinematicMaxChars = await database.getSetting('cinematic_max_chars')
+      if (cinematicMaxChars !== null)
+        this.uiSettings.cinematicMaxChars = clampCinematicMaxChars(parseInt(cinematicMaxChars, 10))
+      const cinematicMinChars = await database.getSetting('cinematic_min_chars')
+      if (cinematicMinChars !== null)
+        this.uiSettings.cinematicMinChars = clampCinematicMinChars(parseInt(cinematicMinChars, 10))
 
       const debugMode = await database.getSetting('debug_mode')
       if (debugMode !== null) debugLog.active = this.uiSettings.debugMode = debugMode === 'true'
@@ -2739,6 +2759,16 @@ class SettingsStore {
     this.applyDialogueHighlight()
   }
 
+  async setCinematicMaxChars(chars: number) {
+    this.uiSettings.cinematicMaxChars = clampCinematicMaxChars(chars)
+    await database.setSetting('cinematic_max_chars', this.uiSettings.cinematicMaxChars.toString())
+  }
+
+  async setCinematicMinChars(chars: number) {
+    this.uiSettings.cinematicMinChars = clampCinematicMinChars(chars)
+    await database.setSetting('cinematic_min_chars', this.uiSettings.cinematicMinChars.toString())
+  }
+
   async setSidebarWidth(width: number) {
     this.uiSettings.sidebarWidth = width
     await database.setSetting('sidebar_width', width.toString())
@@ -3230,6 +3260,8 @@ class SettingsStore {
     this.applyDialogueHighlight()
     await database.setSetting('incognito_keyboard', this.uiSettings.incognitoKeyboard.toString())
     applyIncognitoKeyboard(this.uiSettings.incognitoKeyboard)
+    await database.setSetting('cinematic_max_chars', this.uiSettings.cinematicMaxChars.toString())
+    await database.setSetting('cinematic_min_chars', this.uiSettings.cinematicMinChars.toString())
     await database.setSetting(
       'advanced_manual_mode',
       this.advancedRequestSettings.manualMode.toString(),

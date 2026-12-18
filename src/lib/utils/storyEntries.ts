@@ -1,4 +1,5 @@
 import type { StoryEntry } from '#lib/types/index.ts'
+import { sameBranchScope, type BranchScope } from '#lib/utils/branchScope.ts'
 
 /** `metadata.source` of the system entry a failed generation leaves in place of its narration. */
 export const GENERATION_ERROR_SOURCE = 'generation-error'
@@ -36,5 +37,42 @@ export function findPrecedingUserAction(entries: StoryEntry[], entryId: string):
   for (let i = entryIndex - 1; i >= 0; i--) {
     if (entries[i].type === 'user_action') return entries[i]
   }
+  return null
+}
+
+export interface RegenerateContext {
+  /** Branch the in-memory retry backup was taken on; `null` when there is none. */
+  retryScope: BranchScope | null
+  currentScope: BranchScope | null
+  /** A generation, a retry restore or another regenerate holds the entries. */
+  locked: boolean
+  /** The tracked failure's error entry, if there is one. */
+  errorEntryId: string | null
+}
+
+/**
+ * How the narration `entryId` can be generated again, if at all: only the latest narration can.
+ * `retry` restores the snapshot taken before its turn, which must be from this branch and not
+ * answer a trailing action. `regenerate` has no snapshot, so the narration must end the story
+ * outright: with an action after it, the replacement would land below that action. A tracked
+ * failure ending the story blocks both, since its own Retry is the way forward.
+ */
+export function regenerateOption(
+  entries: StoryEntry[],
+  entryId: string,
+  ctx: RegenerateContext,
+): 'retry' | 'regenerate' | null {
+  if (ctx.locked) return null
+  const last = entries.at(-1)
+  if (ctx.errorEntryId !== null && last?.id === ctx.errorEntryId) return null
+  if (entries.findLast((e) => e.type === 'narration')?.id !== entryId) return null
+  if (
+    last?.type !== 'user_action' &&
+    ctx.retryScope &&
+    ctx.currentScope &&
+    sameBranchScope(ctx.retryScope, ctx.currentScope)
+  )
+    return 'retry'
+  if (last?.id === entryId && findPrecedingUserAction(entries, entryId)) return 'regenerate'
   return null
 }

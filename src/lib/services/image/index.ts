@@ -9,4 +9,6 @@ export {
   processVisualProseStoryContent,
   getPlacedImageIds,
   clearImageMarkerCache,
+  findImageAnchors,
+  type ImageAnchor,
 } from './ImageEmbeddingService'
